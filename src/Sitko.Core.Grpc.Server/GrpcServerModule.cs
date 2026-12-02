@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
+using Serilog;
 using Sitko.Core.App;
 using Sitko.Core.App.Web;
 using Sitko.Core.ServiceDiscovery;
@@ -11,7 +12,8 @@ using Sitko.Core.ServiceDiscovery;
 namespace Sitko.Core.Grpc.Server
 {
     public class GrpcServerModule : BaseApplicationModule<GrpcServerModuleOptions>, IGrpcServerModule,
-        IHostBuilderModule<GrpcServerModuleOptions>, IWebApplicationModule<GrpcServerModuleOptions>
+        IHostBuilderModule<GrpcServerModuleOptions>, IWebApplicationModule<GrpcServerModuleOptions>,
+        ILoggingModule<GrpcServerModuleOptions>
     {
         private readonly List<Action<IEndpointRouteBuilder>> endpointRegistrations = [];
         private bool enableGrpcWebEndpoints;
@@ -19,6 +21,10 @@ namespace Sitko.Core.Grpc.Server
         private readonly Dictionary<string, ServiceRegistration> registrations = [];
         internal List<Action<IApplicationContext, GrpcServerModuleOptions>> ConfigureActions { get; set; } = [];
         public override string OptionsKey => "Grpc:Server";
+
+        LoggerConfiguration ILoggingModule<GrpcServerModuleOptions>.ConfigureLogging(
+            IApplicationContext context, GrpcServerModuleOptions options, LoggerConfiguration loggerConfiguration) =>
+            loggerConfiguration.Destructure.With<ProtobufDestructuringPolicy>();
 
         public void AddService<TService>(Action<GrpcServiceOptions>? configure = null) where TService : class =>
             AddService<TService>(false, configure);

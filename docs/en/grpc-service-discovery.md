@@ -6,6 +6,23 @@
 
 When enabled, the Service Discovery module excludes the `ResolutionFailed` event from `Microsoft.Extensions.ServiceDiscovery.ServiceEndpointWatcher` if it contains an `OperationCanceledException`. The event does not identify the cause of cancellation, so the filter also hides matching cancellations for other reasons, including a possible timeout. Other discovery errors remain logged.
 
+## Masking Protobuf fields in logs
+
+`AddGrpcServer()` registers a policy for the application's default Serilog logger. Pass the message as a structured parameter, for example `logger.LogInformation("Received {@Request}", request)`. The policy also applies to the request body in `GrpcCallProcessor` error logs.
+
+```protobuf
+import "Sitko/Core/Grpc/LoggingOptions.proto";
+
+message Credentials {
+    string password = 1 [debug_redact = true];
+    string token = 2 [(sitko.core.grpc.logging.log_partial_mask) = true];
+}
+```
+
+`debug_redact` replaces the value with `[REDACTED]`. For a long random token, `log_partial_mask` keeps the first five and last three characters when at least eight characters remain hidden in between. For example, `abcde-hidden-part-xyz` is logged as `abcde[REDACTED]xyz`. Short strings, composite values, and fields with both options are fully masked. The policy handles nested messages, including messages in lists and map values. It fully masks the contents of `Any`, `Struct`, `Value`, `ListValue`, and `bytes`.
+
+The policy applies when Serilog receives the message as structured data. Interpolated strings, `ToString()`, parameters without `@`, and exception text may contain the original values.
+
 ## Registration
 
 Register server implementations through the fluent API:
