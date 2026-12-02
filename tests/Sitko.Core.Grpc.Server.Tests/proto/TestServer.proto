@@ -1,10 +1,34 @@
 syntax = "proto3";
+import "google/protobuf/any.proto";
+import "google/protobuf/wrappers.proto";
 import "Sitko/Core/Grpc/ApiRequestInfo.proto";
 import "Sitko/Core/Grpc/ApiResponseInfo.proto";
+import "Sitko/Core/Grpc/LoggingOptions.proto";
 package Sitko.Core.Grpc.Server.Tests;
 
 message TestRequest {
     Sitko.Core.Grpc.ApiRequestInfo RequestInfo = 1;
+    TestLogFields Diagnostics = 2;
+    repeated TestLogFields DiagnosticList = 3;
+    map<string, TestLogFields> DiagnosticMap = 4;
+    oneof Detail {
+        TestLogFields SelectedDiagnostic = 5;
+        TestLogFields UnselectedDiagnostic = 6;
+    }
+    google.protobuf.Any Opaque = 7;
+    bytes Binary = 8;
+}
+
+message TestLogFields {
+    string Label = 1;
+    string Token = 2 [(sitko.core.grpc.logging.log_partial_mask) = true];
+    string Password = 3 [debug_redact = true];
+    string ShortToken = 4 [(sitko.core.grpc.logging.log_partial_mask) = true];
+    string FullyMaskedToken = 5 [
+        debug_redact = true,
+        (sitko.core.grpc.logging.log_partial_mask) = true
+    ];
+    google.protobuf.StringValue WrappedToken = 6 [(sitko.core.grpc.logging.log_partial_mask) = true];
 }
 
 message TestResponse {

@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+import "google/protobuf/descriptor.proto";
+
+package sitko.core.grpc.logging;
+
+option csharp_namespace = "Sitko.Core.Grpc";
+
+extend google.protobuf.FieldOptions {
+    bool log_partial_mask = 51083;
+}
