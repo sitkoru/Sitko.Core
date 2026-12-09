@@ -1,6 +1,8 @@
 using System.Text;
-using iText.Kernel.Pdf;
-using iText.Kernel.Pdf.Canvas.Parser;
+using Awazira.Pdf;
+using Awazira.Pdf.Document;
+using Awazira.Pdf.Extract;
+using Awazira.Pdf.Objects;
 using Xunit;
 
 namespace Sitko.Core.Pdf.Tests;
@@ -22,12 +24,11 @@ public class PdfTest : BasePdfTest
         var bytes = fromUrl
             ? await renderer.GetPdfByUrlAsync(server.Url)
             : await renderer.GetPdfByHtmlAsync(server.Html);
-        using var pdf = new PdfDocument(new PdfReader(new MemoryStream(bytes)));
-        Assert.Contains("Проверка русского текста", PdfTextExtractor.GetTextFromPage(pdf.GetPage(1)));
-        Assert.Contains("0 1 0 rg", Encoding.ASCII.GetString(pdf.GetPage(1).GetContentBytes()));
-        var objects = pdf.GetPage(1).GetResources().GetResource(PdfName.XObject);
-        Assert.NotNull(objects);
-        Assert.Contains(objects.KeySet(), key => PdfName.Image.Equals(objects.GetAsStream(key)?.GetAsName(PdfName.Subtype)));
+        using var pdf = PdfDocument.Open(bytes);
+        var page = new PdfExtractor(pdf.File).GetPage(0);
+        Assert.Contains("Проверка русского текста", page.GetText());
+        Assert.Contains("0 1 0 rg", Encoding.ASCII.GetString(GetContentBytes(pdf.Pages[0])));
+        Assert.Contains(page.Images, image => !image.IsInline);
     }
 
     [Fact]
@@ -37,9 +38,9 @@ public class PdfTest : BasePdfTest
         var renderer = scope.GetService<IPdfRenderer>();
         var bytes = await renderer.GetPdfByHtmlAsync("<p>Размер страницы</p>",
             new() { Width = "400px", Height = "600px" });
-        using var pdf = new PdfDocument(new PdfReader(new MemoryStream(bytes)));
-        Assert.Equal(300, pdf.GetPage(1).GetPageSize().GetWidth(), 1);
-        Assert.Equal(450, pdf.GetPage(1).GetPageSize().GetHeight(), 1);
+        using var pdf = PdfDocument.Open(bytes);
+        Assert.Equal(300, pdf.Pages[0].Width, 1);
+        Assert.Equal(450, pdf.Pages[0].Height, 1);
     }
 
     [Fact]
@@ -51,8 +52,31 @@ public class PdfTest : BasePdfTest
         for (var attempt = 0; attempt < 2; attempt++)
         {
             var bytes = await renderer.GetPdfByHtmlAsync("<p>Повторная генерация</p>");
-            using var pdf = new PdfDocument(new PdfReader(new MemoryStream(bytes)));
-            Assert.Contains("Повторная генерация", PdfTextExtractor.GetTextFromPage(pdf.GetPage(1)));
+            using var file = PdfFile.Open(bytes);
+            Assert.Contains("Повторная генерация", new PdfExtractor(file).GetPage(0).GetText());
         }
+    }
+
+    private static byte[] GetContentBytes(PdfPage page)
+    {
+        var contents = PdfName.Of("Contents");
+        var content = new MemoryStream();
+        if (page.Dictionary.GetStream(contents) is { } stream)
+        {
+            content.Write(stream.ReadDecoded());
+        }
+        else if (page.Dictionary.GetArray(contents) is { } streams)
+        {
+            for (var i = 0; i < streams.Count; i++)
+            {
+                if (streams.Get(i) is PdfStream part)
+                {
+                    content.Write(part.ReadDecoded());
+                    content.WriteByte((byte)'\n');
+                }
+            }
+        }
+
+        return content.ToArray();
     }
 }

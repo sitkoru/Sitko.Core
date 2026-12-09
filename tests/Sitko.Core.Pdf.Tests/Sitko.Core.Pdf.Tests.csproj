@@ -4,6 +4,6 @@
     <ProjectReference Include="..\..\src\Sitko.Core.Pdf\Sitko.Core.Pdf.csproj"/>
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="itext7" />
+    <PackageReference Include="Awazira.Pdf" />
   </ItemGroup>
 </Project>
