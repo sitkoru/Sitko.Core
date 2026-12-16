@@ -75,8 +75,8 @@ public class
         {
             services.AddDbContextPool<TDbContext>((serviceProvider, options) =>
                 ConfigureNpgsql(options, serviceProvider, applicationContext));
-            services.AddPooledDbContextFactory<TDbContext>((serviceProvider, options) =>
-                ConfigureNpgsql(options, serviceProvider, applicationContext));
+            // The factory shares the options already configured by AddDbContextPool.
+            _ = services.AddPooledDbContextFactory<TDbContext>(static _ => { });
         }
         else
         {
