@@ -22,6 +22,13 @@ trial run against a production database. `MaxMigrationsApplyTryCount=1`.
 Context and connection pooling are enabled by default and controlled separately
 through `EnableContextPooling` and `EnableNpgsqlPooling`. `EnableSensitiveLogging=false`.
 
+Within a DI scope, repositories using the same context type share the instance
+provided by `IDbContextProvider<TDbContext>`. The provider creates it through
+`IDbContextFactory<TDbContext>` and disposes it when the scope closes synchronously
+or asynchronously. With pooling enabled, EF Core can rent that instance again.
+Do not dispose the provider’s context manually or use it after the scope closes.
+If you call `CreateDbContext()` yourself, dispose the returned context when done.
+
 `Sitko.Core.Db.InMemory` uses `AddInMemoryDatabase<AppDbContext>()` and sections
 `Db:InMemory:Default` and `Db:InMemory:AppDbContext`. It is EF InMemory, not a model
 of PostgreSQL transactions: the ignored-transaction warning is suppressed.

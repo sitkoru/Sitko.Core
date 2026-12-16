@@ -23,6 +23,14 @@
 Контекст и соединения по умолчанию используют пулы; `EnableContextPooling` и
 `EnableNpgsqlPooling` управляют ими отдельно. `EnableSensitiveLogging=false`.
 
+В пределах одной области DI репозитории одного типа контекста используют общий
+экземпляр из `IDbContextProvider<TDbContext>`. Провайдер создаёт его через
+`IDbContextFactory<TDbContext>` и освобождает при синхронном или асинхронном
+закрытии области. При включённом пуле EF Core может выдать этот экземпляр снова.
+Не освобождайте контекст провайдера вручную и не используйте его после закрытия
+области. Если вызываете `CreateDbContext()` сами, освободите полученный контекст
+после завершения работы.
+
 `Sitko.Core.Db.InMemory` подключается через `AddInMemoryDatabase<AppDbContext>()`;
 секции — `Db:InMemory:Default` и `Db:InMemory:AppDbContext`. Это EF InMemory,
 не модель транзакций PostgreSQL: предупреждение об игнорировании транзакций подавлено.
