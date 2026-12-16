@@ -160,6 +160,6 @@
     <PackageVersion Include="Testcontainers" Version="4.16.0" />
     <PackageVersion Include="Testcontainers.ClickHouse" Version="4.16.0" />
     <PackageVersion Include="Testcontainers.Kafka" Version="4.16.0" />
-    <PackageVersion Include="itext7" Version="9.8.0" />
+    <PackageVersion Include="Awazira.Pdf" Version="1.0.0" />
   </ItemGroup>
 </Project>
