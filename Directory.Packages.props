@@ -5,7 +5,7 @@
   <ItemGroup>
     <PackageVersion Include="StackExchange.Redis" Version="3.4.31" />
     <PackageVersion Include="Cronos" Version="0.13.0" />
-    <PackageVersion Include="DistributedLock" Version="2.8.3" />
+    <PackageVersion Include="DistributedLock" Version="2.8.4" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageVersion Include="IL.FluentValidation.Extensions.Options" Version="11.0.2" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
