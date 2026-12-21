@@ -11,4 +11,5 @@ public class QueueHandlerAttribute(
     public int ParallelThreadCount { get; } = parallelThreadCount;
     public int BufferSize { get; } = bufferSize;
     public ConsumerGroupRetryStrategy RetryStrategy { get; } = retryStrategy;
+    public ConsumerDistributionStrategy DistributionStrategy { get; set; } = ConsumerDistributionStrategy.BytesSum;
 }
