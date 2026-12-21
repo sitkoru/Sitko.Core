@@ -9,7 +9,8 @@ internal record ConsumerRegistration(
     string GroupName,
     int ParallelThreadCount,
     int BufferSize,
-    ConsumerGroupRetryStrategy RetryStrategy);
+    ConsumerGroupRetryStrategy RetryStrategy,
+    ConsumerDistributionStrategy DistributionStrategy);
 
 internal record BatchConsumerRegistration(
     Type EventHandler,

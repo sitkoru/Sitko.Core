@@ -43,11 +43,13 @@ public class BaseKafkaQueueTestScope : BaseTestScope
             options.TopicPrefix = Guid.NewGuid().ToString();
             options.GroupPrefix = Guid.NewGuid().ToString();
             options.StartConsumers = StartConsumers;
-            options.AddAssembly<BaseKafkaQueueTest>();
+            ConfigureQueue(options);
         });
 
         return hostBuilder;
     }
+
+    protected virtual void ConfigureQueue(KafkaQueueModuleOptions options) => options.AddAssembly<BaseKafkaQueueTest>();
 
     public override async Task OnCreatedAsync()
     {

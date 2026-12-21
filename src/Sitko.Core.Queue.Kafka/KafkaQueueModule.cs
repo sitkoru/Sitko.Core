@@ -1,4 +1,5 @@
 ﻿using KafkaFlow;
+using KafkaFlow.Consumers.DistributionStrategies;
 using KafkaFlow.Retry;
 using KafkaFlow.Serializer;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,7 +62,8 @@ public class KafkaQueueModule : BaseApplicationModule<KafkaQueueModuleOptions>
                     queueHandlerAttribute.Group,
                     queueHandlerAttribute.ParallelThreadCount,
                     queueHandlerAttribute.BufferSize,
-                    queueHandlerAttribute.RetryStrategy
+                    queueHandlerAttribute.RetryStrategy,
+                    queueHandlerAttribute.DistributionStrategy
                 )
             );
         }
@@ -179,6 +181,14 @@ public class KafkaQueueModule : BaseApplicationModule<KafkaQueueModuleOptions>
         KafkaQueueModuleOptions options)
     {
         var commonRegistration = groupConsumers.First();
+        var strategies = groupConsumers.Select(registration => registration.DistributionStrategy).Distinct().ToArray();
+        if (strategies.Length != 1 || !Enum.IsDefined(strategies[0]))
+        {
+            throw new InvalidOperationException(
+                $"Topic '{commonRegistration.TopicName}', group '{commonRegistration.GroupName}' must use a single " +
+                $"supported worker distribution strategy. Configured values: {string.Join(", ", strategies)}.");
+        }
+
         var consumerName =
             $"{Environment.MachineName}/{commonRegistration.PrefixedGroupName}/{commonRegistration.PrefixedTopicName}";
         var parallelThreadCount = groupConsumers.Max(r => r.ParallelThreadCount);
@@ -190,6 +200,16 @@ public class KafkaQueueModule : BaseApplicationModule<KafkaQueueModuleOptions>
             {
                 consumerBuilder.WithWorkersCount(parallelThreadCount);
                 consumerBuilder.WithBufferSize(bufferSize);
+                switch (commonRegistration.DistributionStrategy)
+                {
+                    case ConsumerDistributionStrategy.PartitionKey:
+                        consumerBuilder.WithWorkerDistributionStrategy<PartitionKeyDistributionStrategy>();
+                        break;
+                    case ConsumerDistributionStrategy.FreeWorker:
+                        consumerBuilder.WithWorkerDistributionStrategy<FreeWorkerDistributionStrategy>();
+                        break;
+                }
+
                 consumerBuilder.AddMiddlewares(middlewares =>
                     {
                         switch (commonRegistration.RetryStrategy)

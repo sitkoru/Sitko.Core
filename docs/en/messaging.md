@@ -69,6 +69,19 @@ and `DurableLatest` do not implement those policies. The API does not guarantee
 exactly-once execution or automatically protect application side effects.
 See [Kafka tests](../../tests/Sitko.Core.Queue.Kafka.Tests) for registrations and handlers.
 
+Set `QueueHandlerAttribute.DistributionStrategy` on a regular handler to choose how its
+consumer assigns records to workers.
+
+- `BytesSum` (default) assigns records by the sum of the key bytes.
+- `PartitionKey` processes records from each partition in order, even when keys differ.
+  The worker index is `partition number % worker count`. With four workers,
+  partitions 0 and 4 share a worker, so a slow record from partition 0 can delay a
+  record from partition 4. Partitions on different workers can make progress independently.
+- `FreeWorker` assigns records to available workers without preserving partition order.
+
+All regular handlers for the same topic and consumer group must use the same strategy.
+Registration rejects conflicting or unknown values. Batch handlers use their own configuration.
+
 ### Delivery confirmation
 
 Use `await producer.ProduceAsync(key, message)` when the application needs a
